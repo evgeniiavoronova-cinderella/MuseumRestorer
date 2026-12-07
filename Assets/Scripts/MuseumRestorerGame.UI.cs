@@ -77,7 +77,7 @@ public partial class MuseumRestorerGame : MonoBehaviour
     private void ShowMenu()
         {
             screen = 0; Clear(); Header("МУЗЕЙНЫЙ РЕСТАВРАТОР", "Восстанови древнюю мозаику — найди подлинные фрагменты");
-            MakeButton(root.transform, "ИГРАТЬ", new Vector2(.5f,.5f), new Vector2(0,105), new Vector2(300,58), ShowLevels, mint);
+            MakeButton(root.transform, "ИГРАТЬ", new Vector2(.5f,.5f), new Vector2(0,105), new Vector2(300,58), ShowLaunchSetup, mint);
             MakeButton(root.transform, "ОБУЧЕНИЕ", new Vector2(.5f,.5f), new Vector2(0,35), new Vector2(300,54), () => ShowTutorial(true));
             MakeButton(root.transform, "НАСТРОЙКИ", new Vector2(.5f,.5f), new Vector2(0,-30), new Vector2(300,54), ShowSettings);
             MakeButton(root.transform, "ОБ ИГРЕ", new Vector2(.5f,.5f), new Vector2(0,-95), new Vector2(300,54), ShowAbout);
@@ -99,62 +99,81 @@ public partial class MuseumRestorerGame : MonoBehaviour
 
                 MakeButton(root.transform, label,
                     new Vector2(.5f,.5f), new Vector2(0,100-(i-1)*90), new Vector2(500,62),
-                    () => { if(n<=unlocked) StartLevel(n); }, open ? mint : new Color(.25f,.27f,.31f));
+                    () => { if(n<=unlocked) { if(n==1) runScore=0; StartLevel(n); } }, open ? mint : new Color(.25f,.27f,.31f));
             }
             MakeButton(root.transform, "НАЗАД", new Vector2(.5f,0), new Vector2(0,55), new Vector2(220,52), ShowMenu);
         }
 
     private void ShowSettings()
-        {
-            screen=7; Clear(); Header("НАСТРОЙКИ", "Громкость сохраняется между запусками игры");
-            MakeText(root.transform,"ГРОМКОСТЬ",20,Color.white,new Vector2(.5f,.5f),new Vector2(0,55),new Vector2(300,40));
-        
-            GameObject sgo=new GameObject("VolumeSlider",typeof(RectTransform),typeof(Slider));
-            sgo.transform.SetParent(root.transform,false);
-            RectTransform sr=sgo.GetComponent<RectTransform>();
-            sr.anchorMin=new Vector2(.5f,.5f); sr.anchorMax=new Vector2(.5f,.5f);
-            sr.anchoredPosition=new Vector2(0,-5); sr.sizeDelta=new Vector2(420,34);
+    {
+        characterName = "";
+        DrawCharacterSetup(false);
+    }
 
-            GameObject bgObj=new GameObject("Background",typeof(RectTransform),typeof(Image));
-            bgObj.transform.SetParent(sgo.transform,false);
-            RectTransform bgRect=bgObj.GetComponent<RectTransform>();
-            bgRect.anchorMin=Vector2.zero; bgRect.anchorMax=Vector2.one;
-            bgRect.offsetMin=Vector2.zero; bgRect.offsetMax=Vector2.zero;
-            Image bgImage=bgObj.GetComponent<Image>(); bgImage.color=new Color(.25f,.29f,.37f);
+    private void ShowLaunchSetup()
+    {
+        SaveService.ResetSessionProgress();
+        characterName = "";
+        runScore = 0;
+        unlocked = 1;
+        SaveService.SetUnlockedLevel(1);
+        DrawCharacterSetup(true);
+    }
 
-            GameObject fillArea=new GameObject("Fill Area",typeof(RectTransform));
-            fillArea.transform.SetParent(sgo.transform,false);
-            RectTransform faRect=fillArea.GetComponent<RectTransform>();
-            faRect.anchorMin=new Vector2(0,.25f); faRect.anchorMax=new Vector2(1,.75f);
-            faRect.offsetMin=new Vector2(8,0); faRect.offsetMax=new Vector2(-8,0);
-            GameObject fillObj=new GameObject("Fill",typeof(RectTransform),typeof(Image));
-            fillObj.transform.SetParent(fillArea.transform,false);
-            RectTransform fillRect=fillObj.GetComponent<RectTransform>();
-            fillRect.anchorMin=Vector2.zero; fillRect.anchorMax=Vector2.one;
-            fillRect.offsetMin=Vector2.zero; fillRect.offsetMax=Vector2.zero;
-            Image fillImage=fillObj.GetComponent<Image>(); fillImage.color=mint;
+    private void DrawCharacterSetup(bool launchAfterSave)
+    {
+        if (characterNameInput != null) characterName = characterNameInput.text;
+        characterNameInput = null;
+        screen = 7; Clear();
+        Header(launchAfterSave ? "ПЕРЕД НАЧАЛОМ ИГРЫ" : "НАСТРОЙКИ", "Настрой звук и создай своего персонажа");
+        MakeText(root.transform,"ГРОМКОСТЬ",18,Color.white,new Vector2(.5f,.5f),new Vector2(0,185),new Vector2(300,30));
+        GameObject sgo=new GameObject("VolumeSlider",typeof(RectTransform),typeof(Slider));
+        sgo.transform.SetParent(root.transform,false);
+        RectTransform sr=sgo.GetComponent<RectTransform>(); sr.anchorMin=sr.anchorMax=new Vector2(.5f,.5f); sr.anchoredPosition=new Vector2(0,145); sr.sizeDelta=new Vector2(390,28);
+        GameObject bgObj=new GameObject("Background",typeof(RectTransform),typeof(Image)); bgObj.transform.SetParent(sgo.transform,false);
+        RectTransform bgRect=bgObj.GetComponent<RectTransform>(); bgRect.anchorMin=Vector2.zero; bgRect.anchorMax=Vector2.one; bgRect.offsetMin=Vector2.zero; bgRect.offsetMax=Vector2.zero;
+        bgObj.GetComponent<Image>().color=new Color(.25f,.29f,.37f);
+        GameObject fillArea=new GameObject("Fill Area",typeof(RectTransform)); fillArea.transform.SetParent(sgo.transform,false);
+        RectTransform fa=fillArea.GetComponent<RectTransform>(); fa.anchorMin=new Vector2(0,.25f); fa.anchorMax=new Vector2(1,.75f); fa.offsetMin=new Vector2(8,0); fa.offsetMax=new Vector2(-8,0);
+        GameObject fillObj=new GameObject("Fill",typeof(RectTransform),typeof(Image)); fillObj.transform.SetParent(fillArea.transform,false);
+        RectTransform fr=fillObj.GetComponent<RectTransform>(); fr.anchorMin=Vector2.zero; fr.anchorMax=Vector2.one; fr.offsetMin=Vector2.zero; fr.offsetMax=Vector2.zero; fillObj.GetComponent<Image>().color=mint;
+        GameObject slideArea=new GameObject("Handle Slide Area",typeof(RectTransform)); slideArea.transform.SetParent(sgo.transform,false);
+        RectTransform sa=slideArea.GetComponent<RectTransform>(); sa.anchorMin=Vector2.zero; sa.anchorMax=Vector2.one; sa.offsetMin=new Vector2(12,0); sa.offsetMax=new Vector2(-12,0);
+        GameObject handleObj=new GameObject("Handle",typeof(RectTransform),typeof(Image)); handleObj.transform.SetParent(slideArea.transform,false);
+        RectTransform hr=handleObj.GetComponent<RectTransform>(); hr.sizeDelta=new Vector2(24,34); Image hi=handleObj.GetComponent<Image>(); hi.color=gold;
+        volumeSlider=sgo.GetComponent<Slider>(); volumeSlider.minValue=0; volumeSlider.maxValue=1; volumeSlider.direction=Slider.Direction.LeftToRight; volumeSlider.fillRect=fr; volumeSlider.handleRect=hr; volumeSlider.targetGraphic=hi; volumeSlider.value=volume;
+        volumeSlider.onValueChanged.AddListener(v=>{volume=v;AudioListener.volume=v;SaveService.SetVolume(v);});
+        Text percent=MakeText(root.transform,Mathf.RoundToInt(volume*100)+"%",16,gold,new Vector2(.5f,.5f),new Vector2(0,112),new Vector2(100,25));
+        volumeSlider.onValueChanged.AddListener(v=>percent.text=Mathf.RoundToInt(v*100)+"%");
 
-            GameObject slideArea=new GameObject("Handle Slide Area",typeof(RectTransform));
-            slideArea.transform.SetParent(sgo.transform,false);
-            RectTransform saRect=slideArea.GetComponent<RectTransform>();
-            saRect.anchorMin=Vector2.zero; saRect.anchorMax=Vector2.one;
-            saRect.offsetMin=new Vector2(12,0); saRect.offsetMax=new Vector2(-12,0);
-            GameObject handleObj=new GameObject("Handle",typeof(RectTransform),typeof(Image));
-            handleObj.transform.SetParent(slideArea.transform,false);
-            RectTransform handleRect=handleObj.GetComponent<RectTransform>();
-            handleRect.sizeDelta=new Vector2(24,34);
-            Image handleImage=handleObj.GetComponent<Image>(); handleImage.color=gold;
-
-            volumeSlider=sgo.GetComponent<Slider>();
-            volumeSlider.minValue=0; volumeSlider.maxValue=1; volumeSlider.wholeNumbers=false;
-            volumeSlider.direction=Slider.Direction.LeftToRight;
-            volumeSlider.fillRect=fillRect; volumeSlider.handleRect=handleRect;
-            volumeSlider.targetGraphic=handleImage; volumeSlider.value=volume;
-            volumeSlider.onValueChanged.AddListener(v=>{volume=v;AudioListener.volume=v;SaveService.SetVolume(v);});
-            Text volumePercentText=MakeText(root.transform,Mathf.RoundToInt(volume*100)+"%",18,gold,new Vector2(.5f,.5f),new Vector2(0,-48),new Vector2(120,30));
-            volumeSlider.onValueChanged.AddListener(v=>volumePercentText.text=Mathf.RoundToInt(v*100)+"%");
-            MakeButton(root.transform,"НАЗАД",new Vector2(.5f,.5f),new Vector2(0,-125),new Vector2(220,54),ShowMenu);
-        }
+        MakeText(root.transform,"ЦВЕТ ПЕРСОНАЖА",18,Color.white,new Vector2(.5f,.5f),new Vector2(0,75),new Vector2(300,28));
+        string[] colors={"ЖЁЛТЫЙ","ОРАНЖЕВЫЙ","СИНИЙ"};
+        for(int i=0;i<3;i++){ int idx=i; MakeButton(root.transform,colors[i],new Vector2(.5f,.5f),new Vector2(-220+i*220,35),new Vector2(190,44),()=>{characterColorIndex=idx;DrawCharacterSetup(launchAfterSave);},characterColorIndex==i?characterColors[i]:panel); }
+        MakeText(root.transform,"ПЕРСОНАЖ",18,Color.white,new Vector2(.5f,.5f),new Vector2(0,-12),new Vector2(300,28));
+        MakeButton(root.transform,"ДЕВОЧКА",new Vector2(.5f,.5f),new Vector2(-115,-52),new Vector2(210,44),()=>{characterGenderIndex=1;DrawCharacterSetup(launchAfterSave);},characterGenderIndex==1?mint:panel);
+        MakeButton(root.transform,"МАЛЬЧИК",new Vector2(.5f,.5f),new Vector2(115,-52),new Vector2(210,44),()=>{characterGenderIndex=0;DrawCharacterSetup(launchAfterSave);},characterGenderIndex==0?mint:panel);
+        MakeText(root.transform,"ИМЯ ПЕРСОНАЖА",18,Color.white,new Vector2(.5f,.5f),new Vector2(0,-105),new Vector2(300,28));
+        GameObject inputObj=new GameObject("CharacterNameInput",typeof(RectTransform),typeof(Image),typeof(InputField),typeof(RectMask2D)); inputObj.transform.SetParent(root.transform,false);
+        RectTransform ir=inputObj.GetComponent<RectTransform>(); ir.anchorMin=ir.anchorMax=new Vector2(.5f,.5f); ir.anchoredPosition=new Vector2(0,-145); ir.sizeDelta=new Vector2(360,42);
+        inputObj.GetComponent<Image>().color=Color.white;
+        Text inputText=MakeText(inputObj.transform,characterName,20,Color.black,new Vector2(.5f,.5f),Vector2.zero,new Vector2(340,36),TextAnchor.MiddleLeft);
+        Text placeholder=MakeText(inputObj.transform,"Введите имя",18,new Color(.45f,.45f,.45f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(340,36),TextAnchor.MiddleLeft);
+        RectTransform inputTextRect=inputText.GetComponent<RectTransform>();
+        inputTextRect.anchorMin=Vector2.zero; inputTextRect.anchorMax=Vector2.one;
+        inputTextRect.offsetMin=new Vector2(10,2); inputTextRect.offsetMax=new Vector2(-10,-2);
+        RectTransform placeholderRect=placeholder.GetComponent<RectTransform>();
+        placeholderRect.anchorMin=Vector2.zero; placeholderRect.anchorMax=Vector2.one;
+        placeholderRect.offsetMin=new Vector2(10,2); placeholderRect.offsetMax=new Vector2(-10,-2);
+        characterNameInput=inputObj.GetComponent<InputField>(); characterNameInput.text=characterName; characterNameInput.textComponent=inputText; characterNameInput.placeholder=placeholder;
+        characterNameInput.targetGraphic=inputObj.GetComponent<Image>();
+        characterNameInput.lineType=InputField.LineType.SingleLine;
+        MakeButton(root.transform,launchAfterSave?"ПЕРЕЙТИ К ВЫБОРУ УРОВНЯ":"СОХРАНИТЬ И В МЕНЮ",new Vector2(.5f,.5f),new Vector2(0,-215),new Vector2(410,50),()=>{
+            characterName=string.IsNullOrWhiteSpace(characterNameInput.text)?"Реставратор":characterNameInput.text.Trim();
+            SaveService.SetCharacterColor(characterColorIndex); SaveService.SetCharacterGender(characterGenderIndex); SaveService.SetVolume(volume);
+            if(launchAfterSave) ShowLevels(); else ShowMenu();
+        },mint);
+        MakeButton(root.transform,"НАЗАД",new Vector2(.5f,.5f),new Vector2(0,-275),new Vector2(200,42),ShowMenu);
+    }
 
     private int tutorialStep = 0;
 
@@ -172,23 +191,24 @@ public partial class MuseumRestorerGame : MonoBehaviour
         string[] descriptions = {
             "Ты — музейный реставратор. Найди все подлинные фрагменты мозаики, чтобы восстановить экспонат.",
             "Перемещайся на соседние клетки мышью или используй WASD и стрелки. Исследуй поле и выбирай маршрут.",
-            "Подлинные фрагменты отмечены ◇, подделки — ✕. За три ошибки попытка завершится. Собирай фрагменты и набирай очки."
+            "Зелёный фрагмент — подлинник, красный контур — копия. Третья ошибка или окончание времени завершит попытку. Собирай фрагменты и набирай очки."
         };
         Header(titles[tutorialStep], "Краткое обучение — его можно открыть повторно из главного меню");
         MakeText(root.transform, descriptions[tutorialStep], 23, Color.white,
             new Vector2(.5f,.5f), new Vector2(0,20), new Vector2(850,150));
-        MakeText(root.transform, "● — твой персонаж     ◇ — подлинник     ✕ — подделка",
+        MakeText(root.transform, "Человечек — ты     зелёная деталь — подлинник     красный контур — подделка",
             18, gold, new Vector2(.5f,.5f), new Vector2(0,-90), new Vector2(850,40));
+        // Все кнопки обучения выровнены по одной центральной вертикали на каждом шаге.
         if (tutorialStep > 0)
-            MakeButton(root.transform, "НАЗАД", new Vector2(.5f,.5f), new Vector2(-175,-175),
-                new Vector2(190,52), () => { tutorialStep--; DrawTutorialStep(); });
+            MakeButton(root.transform, "НАЗАД", new Vector2(.5f,.5f), new Vector2(0,-280),
+                new Vector2(220,42), () => { tutorialStep--; DrawTutorialStep(); });
         MakeButton(root.transform, tutorialStep == 2 ? "ЗАВЕРШИТЬ" : "ДАЛЕЕ",
-            new Vector2(.5f,.5f), new Vector2(65,-175), new Vector2(220,52),
+            new Vector2(.5f,.5f), new Vector2(0,-155), new Vector2(240,52),
             () => {
                 if (tutorialStep < 2) { tutorialStep++; DrawTutorialStep(); }
                 else { SaveService.SetTutorialSeen(); ShowMenu(); }
             }, mint);
-        MakeButton(root.transform, "ПРОПУСТИТЬ", new Vector2(.5f,.5f), new Vector2(0,-245),
+        MakeButton(root.transform, "ПРОПУСТИТЬ", new Vector2(.5f,.5f), new Vector2(0,-220),
             new Vector2(220,42), () => { SaveService.SetTutorialSeen(); ShowMenu(); });
     }
 
@@ -198,7 +218,7 @@ public partial class MuseumRestorerGame : MonoBehaviour
         Clear();
         Header("ОБ ИГРЕ", "Museum Restorer — учебная 2D-игра");
         MakeText(root.transform,
-            "Ты работаешь реставратором музейной мозаики. Исследуй игровое поле, находи подлинные фрагменты и не принимай копии за оригиналы.\n\nВ игре три уровня сложности, система очков и сохранение рекордов.\n\nУправление: WASD, стрелки или щелчок по соседней клетке.\n\nУчебный проект. Версия 1.0.",
+            "Ты работаешь реставратором музейной мозаики. Исследуй игровое поле, находи подлинные фрагменты и не принимай копии за оригиналы.\n\nВ игре три уровня сложности, система очков и сохранение рекордов.\n\nУправление: WASD, стрелки или щелчок по соседней клетке.\n\nАвтор: Воронов Антон.\nУчебный проект. Версия 2.0.",
             20, Color.white, new Vector2(.5f,.5f), new Vector2(0,0), new Vector2(900,300));
         MakeButton(root.transform, "ОБУЧЕНИЕ", new Vector2(.5f,.5f), new Vector2(0,-180),
             new Vector2(230,52), () => ShowTutorial(true), mint);
