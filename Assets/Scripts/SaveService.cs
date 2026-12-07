@@ -29,6 +29,19 @@ public static class SaveService
         return best;
     }
 
+    private const string TutorialSeenKey = "MR_TutorialSeen";
+
+    public static bool HasSeenTutorial()
+    {
+        return PlayerPrefs.GetInt(TutorialSeenKey, 0) == 1;
+    }
+
+    public static void SetTutorialSeen()
+    {
+        PlayerPrefs.SetInt(TutorialSeenKey, 1);
+        PlayerPrefs.Save();
+    }
+
     public static float GetVolume()
     {
         return Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 0.8f));

@@ -54,7 +54,10 @@ public partial class MuseumRestorerGame : MonoBehaviour
 
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             CreateCanvas();
-            ShowMenu();
+            if (SaveService.HasSeenTutorial())
+                ShowMenu();
+            else
+                ShowTutorial(false);
         }
 
     private void Update()

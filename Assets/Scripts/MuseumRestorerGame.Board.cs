@@ -18,7 +18,7 @@ public partial class MuseumRestorerGame : MonoBehaviour
     private void BuildBoard()
         {
             screen = 2; Clear();
-            Header("УРОВЕНЬ " + level, "Подлинные фрагменты: " + target + "   |   Подделки: " + copies + "   |   Допустимо ошибок: 2");
+            Header("УРОВЕНЬ " + level, "Подлинные фрагменты: " + target + "   |   Подделки: " + copies + "   |   Допустимо ошибок: 3");
             statusText = MakeText(root.transform, "", 20, Color.white, new Vector2(.5f,1f), new Vector2(0,-160), new Vector2(900,35));
             infoText = MakeText(root.transform, "", 18, gold, new Vector2(.5f,0), new Vector2(0,65), new Vector2(900,35));
             messageText = MakeText(root.transform, "Двигайся по полю и собирай мозаику", 16, Color.white, new Vector2(.5f,0), new Vector2(0,30), new Vector2(900,30));

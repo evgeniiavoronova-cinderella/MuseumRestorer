@@ -27,7 +27,13 @@ public partial class MuseumRestorerGame : MonoBehaviour
             root = new GameObject("Screen");
             root.transform.SetParent(canvas.transform, false);
             RectTransform rt = root.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            // Keep interactive UI inside the device safe area (notches / rounded corners).
+            Rect safe = Screen.safeArea;
+            Vector2 min = safe.position;
+            Vector2 max = safe.position + safe.size;
+            min.x /= Screen.width; min.y /= Screen.height;
+            max.x /= Screen.width; max.y /= Screen.height;
+            rt.anchorMin = min; rt.anchorMax = max;
             rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
             Image back = root.AddComponent<Image>(); back.color = bg;
             isPaused = false;
@@ -71,10 +77,12 @@ public partial class MuseumRestorerGame : MonoBehaviour
     private void ShowMenu()
         {
             screen = 0; Clear(); Header("МУЗЕЙНЫЙ РЕСТАВРАТОР", "Восстанови древнюю мозаику — найди подлинные фрагменты");
-            MakeButton(root.transform, "ИГРАТЬ", new Vector2(.5f,.5f), new Vector2(0,55), new Vector2(300,62), ShowLevels, mint);
-            MakeButton(root.transform, "НАСТРОЙКИ", new Vector2(.5f,.5f), new Vector2(0,-25), new Vector2(300,58), ShowSettings);
-            MakeButton(root.transform, "ВЫХОД", new Vector2(.5f,.5f), new Vector2(0,-105), new Vector2(300,58), () => Application.Quit());
-            MakeText(root.transform, "Управление: WASD или стрелки. Собирай фрагменты с целой рамкой.", 16, Color.white, new Vector2(.5f,0), new Vector2(0,40), new Vector2(1000,35));
+            MakeButton(root.transform, "ИГРАТЬ", new Vector2(.5f,.5f), new Vector2(0,105), new Vector2(300,58), ShowLevels, mint);
+            MakeButton(root.transform, "ОБУЧЕНИЕ", new Vector2(.5f,.5f), new Vector2(0,35), new Vector2(300,54), () => ShowTutorial(true));
+            MakeButton(root.transform, "НАСТРОЙКИ", new Vector2(.5f,.5f), new Vector2(0,-30), new Vector2(300,54), ShowSettings);
+            MakeButton(root.transform, "ОБ ИГРЕ", new Vector2(.5f,.5f), new Vector2(0,-95), new Vector2(300,54), ShowAbout);
+            MakeButton(root.transform, "ВЫХОД", new Vector2(.5f,.5f), new Vector2(0,-160), new Vector2(300,54), () => Application.Quit());
+            MakeText(root.transform, "Управление: WASD, стрелки или соседние клетки мышью.", 15, Color.white, new Vector2(.5f,0), new Vector2(0,18), new Vector2(1000,30));
         }
 
     private void ShowLevels()
@@ -147,4 +155,54 @@ public partial class MuseumRestorerGame : MonoBehaviour
             volumeSlider.onValueChanged.AddListener(v=>volumePercentText.text=Mathf.RoundToInt(v*100)+"%");
             MakeButton(root.transform,"НАЗАД",new Vector2(.5f,.5f),new Vector2(0,-125),new Vector2(220,54),ShowMenu);
         }
+
+    private int tutorialStep = 0;
+
+    private void ShowTutorial(bool allowReopen)
+    {
+        screen = 8;
+        tutorialStep = 0;
+        DrawTutorialStep();
+    }
+
+    private void DrawTutorialStep()
+    {
+        Clear();
+        string[] titles = { "ШАГ 1 ИЗ 3 — ЦЕЛЬ", "ШАГ 2 ИЗ 3 — ДВИЖЕНИЕ", "ШАГ 3 ИЗ 3 — ОШИБКИ" };
+        string[] descriptions = {
+            "Ты — музейный реставратор. Найди все подлинные фрагменты мозаики, чтобы восстановить экспонат.",
+            "Перемещайся на соседние клетки мышью или используй WASD и стрелки. Исследуй поле и выбирай маршрут.",
+            "Подлинные фрагменты отмечены ◇, подделки — ✕. За три ошибки попытка завершится. Собирай фрагменты и набирай очки."
+        };
+        Header(titles[tutorialStep], "Краткое обучение — его можно открыть повторно из главного меню");
+        MakeText(root.transform, descriptions[tutorialStep], 23, Color.white,
+            new Vector2(.5f,.5f), new Vector2(0,20), new Vector2(850,150));
+        MakeText(root.transform, "● — твой персонаж     ◇ — подлинник     ✕ — подделка",
+            18, gold, new Vector2(.5f,.5f), new Vector2(0,-90), new Vector2(850,40));
+        if (tutorialStep > 0)
+            MakeButton(root.transform, "НАЗАД", new Vector2(.5f,.5f), new Vector2(-175,-175),
+                new Vector2(190,52), () => { tutorialStep--; DrawTutorialStep(); });
+        MakeButton(root.transform, tutorialStep == 2 ? "ЗАВЕРШИТЬ" : "ДАЛЕЕ",
+            new Vector2(.5f,.5f), new Vector2(65,-175), new Vector2(220,52),
+            () => {
+                if (tutorialStep < 2) { tutorialStep++; DrawTutorialStep(); }
+                else { SaveService.SetTutorialSeen(); ShowMenu(); }
+            }, mint);
+        MakeButton(root.transform, "ПРОПУСТИТЬ", new Vector2(.5f,.5f), new Vector2(0,-245),
+            new Vector2(220,42), () => { SaveService.SetTutorialSeen(); ShowMenu(); });
+    }
+
+    private void ShowAbout()
+    {
+        screen = 9;
+        Clear();
+        Header("ОБ ИГРЕ", "Museum Restorer — учебная 2D-игра");
+        MakeText(root.transform,
+            "Ты работаешь реставратором музейной мозаики. Исследуй игровое поле, находи подлинные фрагменты и не принимай копии за оригиналы.\n\nВ игре три уровня сложности, система очков и сохранение рекордов.\n\nУправление: WASD, стрелки или щелчок по соседней клетке.\n\nУчебный проект. Версия 1.0.",
+            20, Color.white, new Vector2(.5f,.5f), new Vector2(0,0), new Vector2(900,300));
+        MakeButton(root.transform, "ОБУЧЕНИЕ", new Vector2(.5f,.5f), new Vector2(0,-180),
+            new Vector2(230,52), () => ShowTutorial(true), mint);
+        MakeButton(root.transform, "НАЗАД", new Vector2(.5f,.5f), new Vector2(0,-245),
+            new Vector2(220,48), ShowMenu);
+    }
 }
